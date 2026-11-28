@@ -22,3 +22,7 @@ BLANCO = (255, 255, 255)
 GRIS = (120, 120, 120)
 AMARILLO = (255, 215, 0)
 ROJO = (200, 40, 40)
+
+# --- Mapas (Tiled) ---
+TAM_TILE = 16  # pixeles por tile en Tiled
+ESCALA = 2     # cuanto se agranda el mapa al dibujarlo (16 px -> 32 px en pantalla)
