@@ -16,6 +16,7 @@ class MenuScene(Scene):
             if evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_RETURN:
                     from src.scenes.level_scene import LevelScene
+                    self.game.estado.reiniciar()  # partida nueva: vidas, puntaje y tiempo en cero
                     self.game.escenas.cambiar(LevelScene(self.game, numero_nivel=1))
                 elif evento.key == pygame.K_ESCAPE:
                     self.game.salir()

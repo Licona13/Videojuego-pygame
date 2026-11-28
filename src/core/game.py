@@ -3,7 +3,7 @@ import pygame
 
 import config
 from src.core.scene_manager import SceneManager
-
+from src.domain.game_state import GameState
 
 class Game:
     def __init__(self):
@@ -13,6 +13,7 @@ class Game:
         self.reloj = pygame.time.Clock()
         self.corriendo = True
         self.escenas = SceneManager()
+        self.estado = GameState()  # única instancia, compartida por todas las escenas
 
         # Import aquí para evitar import circular (las escenas importan Game)
         from src.scenes.menu_scene import MenuScene
