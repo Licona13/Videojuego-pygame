@@ -40,3 +40,10 @@ class Mapa:
             if objeto.name == nombre:
                 return objeto
         return None
+    
+    def objetos_de_capa(self, nombre_capa):
+        """Regresa los objetos de una capa de objetos (lista vacia si la capa no existe)."""
+        try:
+            return list(self.tmx.get_layer_by_name(nombre_capa))
+        except ValueError:
+            return []

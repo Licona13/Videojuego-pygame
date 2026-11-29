@@ -31,3 +31,8 @@ ESCALA = 2     # cuanto se agranda el mapa al dibujarlo (16 px -> 32 px en panta
 VELOCIDAD_JUGADOR = 90  # pixeles del mapa por segundo
 SPRITE_JUGADOR = "jugador.png"  # archivo dentro de assets/sprites
 TAM_FRAME_JUGADOR = 16          # ancho y alto de cada frame en la hoja
+
+# --- Enemigos ---
+VELOCIDAD_ENEMIGO = 40          # velocidad por defecto si en Tiled no se indica otra
+SPRITE_ENEMIGO = "enemigo.png"
+TAM_FRAME_ENEMIGO = 16
