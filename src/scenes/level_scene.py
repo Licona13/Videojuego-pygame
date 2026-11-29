@@ -1,4 +1,4 @@
-"""Escena de un nivel: carga el mapa de Tiled y lo dibuja."""
+"""Escena de un nivel: carga el mapa de Tiled, el jugador y los dibuja."""
 import pygame
 
 import config
@@ -27,7 +27,10 @@ class LevelScene(Scene):
                     self.game.escenas.cambiar(MenuScene(self.game))
                 elif evento.key == pygame.K_F1:
                     self.mostrar_paredes = not self.mostrar_paredes
-
+                elif evento.key == pygame.K_p:
+                    from src.scenes.pause_scene import PauseScene
+                    self.game.escenas.apilar(PauseScene(self.game))
+                    
     def update(self, delta_tiempo):
         self.game.estado.sumar_tiempo(delta_tiempo)
         self.jugador.update(delta_tiempo, self.mapa.paredes)
@@ -49,4 +52,4 @@ class LevelScene(Scene):
 
         # 3) Texto encima, a resolucion completa (temporal)
         estado = self.game.estado
-        texto_centrado(pantalla, f"Nivel {self.numero_nivel}   Vidas: {estado.vidas}   Tiempo: {estado.tiempo_formateado()}   (F1: paredes)", 26, config.BLANCO, 14)
+        texto_centrado(pantalla, f"Nivel {self.numero_nivel}   Vidas: {estado.vidas}   Tiempo: {estado.tiempo_formateado()}   (P: pausa)", 26, config.BLANCO, 14)
