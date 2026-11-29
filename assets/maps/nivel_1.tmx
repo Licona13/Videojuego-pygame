@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="2">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="30" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="6" nextobjectid="5">
  <tileset firstgid="1" name="TilesetFloor" tilewidth="16" tileheight="16" tilecount="572" columns="22">
   <image source="tilesets/TilesetFloor.png" width="352" height="417"/>
  </tileset>
@@ -83,6 +83,32 @@
  </layer>
  <objectgroup id="4" name="objetos">
   <object id="1" name="jugador" x="46.5" y="78.5">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="5" name="enemigos">
+  <object id="2" name="enemigo1" x="324.5" y="129">
+   <properties>
+    <property name="distancia" type="int" value="96"/>
+    <property name="eje" value="x"/>
+    <property name="patrulla" value="ab"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="3" name="enemigo2" x="43.5" y="279">
+   <properties>
+    <property name="distancia" type="int" value="96"/>
+    <property name="eje" value="x"/>
+    <property name="patrulla" value="ab"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="4" x="214.5" y="73.5">
+   <properties>
+    <property name="distancia" type="int" value="96"/>
+    <property name="eje" value="y"/>
+    <property name="patrulla" value="ab"/>
+   </properties>
    <point/>
   </object>
  </objectgroup>

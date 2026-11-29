@@ -1,8 +1,9 @@
-"""Escena de un nivel: carga el mapa de Tiled, el jugador y los dibuja."""
+"""Escena de un nivel: carga el mapa de Tiled, el jugador y los enemigos."""
 import pygame
 
 import config
 from src.core.scene import Scene
+from src.infra.fabrica_enemigos import crear_enemigo
 from src.infra.map_loader import Mapa
 from src.ui.text import texto_centrado
 from src.entities.player import Player
@@ -18,6 +19,9 @@ class LevelScene(Scene):
         self.mostrar_paredes = False  # F1 para ver las colisiones
         inicio = self.mapa.buscar_objeto("jugador")
         self.jugador = Player(inicio.x, inicio.y)
+         
+        self.enemigos = [crear_enemigo(objeto) for objeto in self.mapa.objetos_de_capa("enemigos")]
+        self.game.estado.iniciar_nivel(total_enemigos=len(self.enemigos))
 
     def handle_events(self, eventos):
         for evento in eventos:
@@ -34,6 +38,9 @@ class LevelScene(Scene):
     def update(self, delta_tiempo):
         self.game.estado.sumar_tiempo(delta_tiempo)
         self.jugador.update(delta_tiempo, self.mapa.paredes)
+        
+        for enemigo in self.enemigos:
+            enemigo.update(delta_tiempo)
 
     def draw(self, pantalla):
         # 1) Dibujar el mundo en el lienzo (pixeles reales del mapa)
@@ -42,7 +49,11 @@ class LevelScene(Scene):
         if self.mostrar_paredes:
             for pared in self.mapa.paredes:
                 pygame.draw.rect(self.lienzo, config.ROJO, pared, 1)
+            for enemigo in self.enemigos:
+                pygame.draw.lines(self.lienzo, config.AMARILLO, False, enemigo.patrulla.puntos_ruta())    
 
+        for enemigo in self.enemigos:
+            enemigo.draw(self.lienzo)
         self.jugador.draw(self.lienzo)
         
         # 2) Agrandar el lienzo y centrarlo en la ventana
