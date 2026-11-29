@@ -5,6 +5,7 @@ import config
 from src.core.scene import Scene
 from src.infra.map_loader import Mapa
 from src.ui.text import texto_centrado
+from src.entities.player import Player
 
 
 class LevelScene(Scene):
@@ -15,6 +16,8 @@ class LevelScene(Scene):
         # El nivel se dibuja a tamaño real en el lienzo y luego se agranda
         self.lienzo = pygame.Surface((self.mapa.ancho, self.mapa.alto))
         self.mostrar_paredes = False  # F1 para ver las colisiones
+        inicio = self.mapa.buscar_objeto("jugador")
+        self.jugador = Player(inicio.x, inicio.y)
 
     def handle_events(self, eventos):
         for evento in eventos:
@@ -27,6 +30,7 @@ class LevelScene(Scene):
 
     def update(self, delta_tiempo):
         self.game.estado.sumar_tiempo(delta_tiempo)
+        self.jugador.update(delta_tiempo, self.mapa.paredes)
 
     def draw(self, pantalla):
         # 1) Dibujar el mundo en el lienzo (pixeles reales del mapa)
@@ -36,6 +40,8 @@ class LevelScene(Scene):
             for pared in self.mapa.paredes:
                 pygame.draw.rect(self.lienzo, config.ROJO, pared, 1)
 
+        self.jugador.draw(self.lienzo)
+        
         # 2) Agrandar el lienzo y centrarlo en la ventana
         lienzo_escalado = pygame.transform.scale_by(self.lienzo, config.ESCALA)
         pantalla.fill(config.NEGRO)

@@ -26,3 +26,8 @@ ROJO = (200, 40, 40)
 # --- Mapas (Tiled) ---
 TAM_TILE = 16  # pixeles por tile en Tiled
 ESCALA = 2     # cuanto se agranda el mapa al dibujarlo (16 px -> 32 px en pantalla)
+
+# --- Jugador ---
+VELOCIDAD_JUGADOR = 90  # pixeles del mapa por segundo
+SPRITE_JUGADOR = "jugador.png"  # archivo dentro de assets/sprites
+TAM_FRAME_JUGADOR = 16          # ancho y alto de cada frame en la hoja
