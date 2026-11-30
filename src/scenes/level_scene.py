@@ -9,6 +9,10 @@ from src.ui.text import texto_centrado
 from src.entities.player import Player
 
 
+# Color del circulo de deteccion segun el estado del enemigo (solo con F1)
+COLOR_ESTADO = {"PATRULLA": (80, 200, 80), "PERSECUCION": (230, 50, 50), "REGRESO": (80, 140, 230)}
+
+
 class LevelScene(Scene):
     def __init__(self, game, numero_nivel):
         super().__init__(game)
@@ -40,8 +44,8 @@ class LevelScene(Scene):
         self.jugador.update(delta_tiempo, self.mapa.paredes)
         
         for enemigo in self.enemigos:
-            enemigo.update(delta_tiempo)
-
+            enemigo.update(delta_tiempo, self.jugador.rect.center, self.mapa.paredes)
+            
     def draw(self, pantalla):
         # 1) Dibujar el mundo en el lienzo (pixeles reales del mapa)
         self.lienzo.fill(config.NEGRO)
@@ -50,8 +54,14 @@ class LevelScene(Scene):
             for pared in self.mapa.paredes:
                 pygame.draw.rect(self.lienzo, config.ROJO, pared, 1)
             for enemigo in self.enemigos:
-                pygame.draw.lines(self.lienzo, config.AMARILLO, False, enemigo.patrulla.puntos_ruta())    
-
+                pygame.draw.lines(self.lienzo, config.AMARILLO, False, enemigo.patrulla.puntos_ruta())
+                if hasattr(enemigo.patrulla, "estado"):  # solo los de maquina de estados
+                    color = COLOR_ESTADO[enemigo.patrulla.estado]
+                    pygame.draw.circle(self.lienzo, color, enemigo.rect.center, enemigo.patrulla.radio_deteccion, 1)
+                    pygame.draw.circle(self.lienzo, config.GRIS, enemigo.rect.center, enemigo.patrulla.radio_perdida, 1)    
+                    if len(enemigo.patrulla.rastro) > 1:  # camino de migas de pan
+                        pygame.draw.lines(self.lienzo, color, False, enemigo.patrulla.rastro)
+                        
         for enemigo in self.enemigos:
             enemigo.draw(self.lienzo)
         self.jugador.draw(self.lienzo)
