@@ -36,3 +36,9 @@ TAM_FRAME_JUGADOR = 16          # ancho y alto de cada frame en la hoja
 VELOCIDAD_ENEMIGO = 40          # velocidad por defecto si en Tiled no se indica otra
 SPRITE_ENEMIGO = "enemigo.png"
 TAM_FRAME_ENEMIGO = 16
+
+# --- Vida y daño ---
+VIDA_JUGADOR = 100
+DANO_ENEMIGO = 25              # vida que quita un enemigo al tocar al jugador
+TIEMPO_INVULNERABLE = 1.0       # segundos sin recibir daño despues de un golpe
+TIEMPO_INVULNERABLE_REAPARECER = 2.0 # al reaparecer, un poco mas de proteccion
