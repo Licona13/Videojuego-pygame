@@ -3,6 +3,7 @@ import pygame
 
 import config
 from src.domain.vida import Vida
+from src.entities.bala import Bala
 
 
 class Player:
@@ -15,6 +16,7 @@ class Player:
         self.imagen = self._cargar_imagen()
         self.vida = Vida(config.VIDA_JUGADOR)
         self.tiempo_invulnerable = 0.0  # mientras sea mayor que 0, no recibe daño
+        self.tiempo_recarga = 0.0       # mientras sea mayor que 0, no puede disparar
 
     def _cargar_imagen(self):
         """Carga la hoja del jugador y toma solo el primer frame (esquina superior izquierda)."""
@@ -36,6 +38,8 @@ class Player:
     def update(self, delta_tiempo, paredes):
         if self.tiempo_invulnerable > 0:
             self.tiempo_invulnerable -= delta_tiempo
+        if self.tiempo_recarga > 0:
+            self.tiempo_recarga -= delta_tiempo            
 
         direccion = self.leer_direccion()
         desplazamiento = direccion * config.VELOCIDAD_JUGADOR * delta_tiempo
@@ -66,6 +70,16 @@ class Player:
                 elif avance_y < 0:    # iba hacia arriba
                     self.rect.top = pared.bottom
                 self.posicion.y = self.rect.y
+                
+    def disparar(self, objetivo):
+        """Crea una bala hacia el objetivo (x, y). Regresa None si aun esta recargando."""
+        if self.tiempo_recarga > 0:
+            return None
+        direccion = pygame.Vector2(objetivo) - self.rect.center
+        if direccion.length() == 0:
+            return None  # el mouse esta justo encima del jugador: no hay direccion
+        self.tiempo_recarga = config.CADENCIA_DISPARO
+        return Bala(self.rect.center, direccion.normalize())                
 
     def recibir_golpe(self, dano):
         """Aplica el daño si no es invulnerable. Regresa True si el golpe lo mato."""
