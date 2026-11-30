@@ -1,5 +1,5 @@
 """Patrulla tipo 1: ir y venir entre dos puntos (A <-> B). Python puro, sin pygame."""
-import math
+from src.ai.movimiento import avanzar_hacia
 
 
 class PatrullaAB:
@@ -11,18 +11,10 @@ class PatrullaAB:
 
     def calcular_movimiento(self, x, y, delta_tiempo):
         """Regresa cuanto debe moverse el enemigo (dx, dy) en este frame."""
-        dx = self.objetivo[0] - x
-        dy = self.objetivo[1] - y
-        distancia = math.hypot(dx, dy)   # distancia en linea recta al objetivo
-        paso = self.velocidad * delta_tiempo
-
-        if distancia <= paso:
-            # Llega en este frame: se queda justo en el punto y cambia de objetivo
+        dx, dy, llego = avanzar_hacia(x, y, self.objetivo, self.velocidad * delta_tiempo)
+        if llego:
             self.objetivo = self.punto_a if self.objetivo == self.punto_b else self.punto_b
-            return dx, dy
-
-        # Avanza "paso" pixeles en direccion al objetivo
-        return dx / distancia * paso, dy / distancia * paso
+        return dx, dy
 
     def puntos_ruta(self):
         """Puntos de la ruta, para dibujarla al depurar (F1)."""
