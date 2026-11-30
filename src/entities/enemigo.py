@@ -25,12 +25,35 @@ class Enemigo:
             for direccion, columna in COLUMNA_DIRECCION.items()
         }
 
-    def update(self, delta_tiempo):
+    def update(self, delta_tiempo, posicion_jugador, paredes):
         # El enemigo no sabe COMO patrulla: solo le pregunta a su patrulla cuanto moverse
-        dx, dy = self.patrulla.calcular_movimiento(self.posicion.x, self.posicion.y, delta_tiempo)
-        self.posicion += (dx, dy)
-        self.rect.center = (round(self.posicion.x), round(self.posicion.y))
+        dx, dy = self.patrulla.calcular_movimiento(
+            self.posicion.x, self.posicion.y, delta_tiempo, posicion_jugador
+        )
+        self._mover(dx, dy, paredes)
         self._actualizar_direccion(dx, dy)
+
+    def _mover(self, dx, dy, paredes):
+        """Igual que el jugador: se mueve un eje a la vez y no atraviesa paredes."""
+        self.posicion.x += dx
+        self.rect.centerx = round(self.posicion.x)
+        for pared in paredes:
+            if self.rect.colliderect(pared):
+                if dx > 0:
+                    self.rect.right = pared.left
+                elif dx < 0:
+                    self.rect.left = pared.right
+                self.posicion.x = self.rect.centerx
+
+        self.posicion.y += dy
+        self.rect.centery = round(self.posicion.y)
+        for pared in paredes:
+            if self.rect.colliderect(pared):
+                if dy > 0:
+                    self.rect.bottom = pared.top
+                elif dy < 0:
+                    self.rect.top = pared.bottom
+                self.posicion.y = self.rect.centery
 
     def _actualizar_direccion(self, dx, dy):
         """Mira hacia el eje en el que mas se mueve."""

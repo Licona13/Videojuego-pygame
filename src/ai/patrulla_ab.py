@@ -9,7 +9,7 @@ class PatrullaAB:
         self.velocidad = velocidad
         self.objetivo = punto_b  # empieza caminando hacia B
 
-    def calcular_movimiento(self, x, y, delta_tiempo):
+    def calcular_movimiento(self, x, y, delta_tiempo, posicion_jugador=None):
         """Regresa cuanto debe moverse el enemigo (dx, dy) en este frame."""
         dx, dy, llego = avanzar_hacia(x, y, self.objetivo, self.velocidad * delta_tiempo)
         if llego:

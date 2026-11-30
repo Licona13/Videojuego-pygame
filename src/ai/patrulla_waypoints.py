@@ -10,7 +10,7 @@ class PatrullaWaypoints:
         self.velocidad = velocidad
         self.indice_objetivo = 1  # empieza en el punto 0 y camina hacia el 1
 
-    def calcular_movimiento(self, x, y, delta_tiempo):
+    def calcular_movimiento(self, x, y, delta_tiempo, posicion_jugador=None):
         objetivo = self.puntos[self.indice_objetivo]
         dx, dy, llego = avanzar_hacia(x, y, objetivo, self.velocidad * delta_tiempo)
         if llego:
