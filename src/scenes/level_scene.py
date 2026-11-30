@@ -4,6 +4,7 @@ import pygame
 import config
 from src.core.scene import Scene
 from src.entities.player import Player
+from src.entities.salida import Salida
 from src.infra.fabrica_enemigos import crear_enemigo
 from src.infra.map_loader import Mapa
 from src.ui.text import texto_centrado
@@ -28,6 +29,13 @@ class LevelScene(Scene):
         self.enemigos = [crear_enemigo(objeto) for objeto in self.mapa.objetos_de_capa("enemigos")]
         self.game.estado.iniciar_nivel(total_enemigos=len(self.enemigos))
         self.balas = []
+        self.salida = self._crear_salida()
+        
+    def _crear_salida(self):
+        objeto = self.mapa.buscar_objeto("salida")
+        if objeto is None:
+            raise ValueError(f"El mapa nivel_{self.numero_nivel}.tmx no tiene el objeto 'salida'")
+        return Salida(pygame.Rect(objeto.x, objeto.y, objeto.width, objeto.height))    
 
     def handle_events(self, eventos):
         for evento in eventos:
@@ -60,6 +68,19 @@ class LevelScene(Scene):
         # Quitar de las listas lo que ya no existe
         self.balas = [bala for bala in self.balas if bala.viva]
         self.enemigos = [enemigo for enemigo in self.enemigos if not enemigo.vida.esta_muerto]
+        
+        self.salida.update(delta_tiempo, self.game.estado.enemigos_restantes)
+        if self.salida.abierta and self.jugador.rect.colliderect(self.salida.rect):
+            self._nivel_completado()
+
+    def _nivel_completado(self):
+        estado = self.game.estado
+        if estado.avanzar_nivel():
+            # Hay otro nivel: se carga con las mismas vidas, puntaje y tiempo
+            self.game.escenas.cambiar(LevelScene(self.game, numero_nivel=estado.nivel_actual))
+        else:
+            from src.scenes.victory_scene import VictoryScene
+            self.game.escenas.apilar(VictoryScene(self.game))  # era el ultimo nivel
 
     def _quiere_disparar(self):
         """Clic izquierdo o ESPACIO (se puede mantener presionado)."""
@@ -102,6 +123,7 @@ class LevelScene(Scene):
         # 1) Dibujar el mundo en el lienzo (pixeles reales del mapa)
         self.lienzo.fill(config.NEGRO)
         self.lienzo.blit(self.mapa.imagen, (0, 0))
+        self.salida.draw(self.lienzo)
         if self.mostrar_paredes:
             for pared in self.mapa.paredes:
                 pygame.draw.rect(self.lienzo, config.ROJO, pared, 1)
