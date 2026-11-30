@@ -2,6 +2,7 @@
 import pygame
 
 import config
+from src.domain.vida import Vida
 
 
 class Player:
@@ -12,13 +13,15 @@ class Player:
         # Posicion exacta con decimales; el Rect solo guarda enteros
         self.posicion = pygame.Vector2(self.rect.topleft)
         self.imagen = self._cargar_imagen()
-        
+        self.vida = Vida(config.VIDA_JUGADOR)
+        self.tiempo_invulnerable = 0.0  # mientras sea mayor que 0, no recibe daño
+
     def _cargar_imagen(self):
         """Carga la hoja del jugador y toma solo el primer frame (esquina superior izquierda)."""
         hoja = pygame.image.load(str(config.SPRITES / config.SPRITE_JUGADOR)).convert_alpha()
         tam = config.TAM_FRAME_JUGADOR
-        return hoja.subsurface((0, 0, tam, tam))        
-        
+        return hoja.subsurface((0, 0, tam, tam))
+
     def leer_direccion(self):
         """Convierte WASD en un vector de direccion de largo 1."""
         teclas = pygame.key.get_pressed()
@@ -31,6 +34,9 @@ class Player:
         return direccion
 
     def update(self, delta_tiempo, paredes):
+        if self.tiempo_invulnerable > 0:
+            self.tiempo_invulnerable -= delta_tiempo
+
         direccion = self.leer_direccion()
         desplazamiento = direccion * config.VELOCIDAD_JUGADOR * delta_tiempo
 
@@ -61,7 +67,25 @@ class Player:
                     self.rect.top = pared.bottom
                 self.posicion.y = self.rect.y
 
+    def recibir_golpe(self, dano):
+        """Aplica el daño si no es invulnerable. Regresa True si el golpe lo mato."""
+        if self.tiempo_invulnerable > 0:
+            return False
+        self.vida.recibir_dano(dano)
+        self.tiempo_invulnerable = config.TIEMPO_INVULNERABLE
+        return self.vida.esta_muerto
+
+    def reaparecer(self, x, y):
+        """Vuelve al punto de inicio con la vida llena."""
+        self.rect.center = (x, y)
+        self.posicion.update(self.rect.topleft)
+        self.vida.llenar()
+        self.tiempo_invulnerable = config.TIEMPO_INVULNERABLE_REAPARECER
+
     def draw(self, superficie):
+        # Parpadeo: mientras es invulnerable, no se dibuja en algunos momentos
+        if self.tiempo_invulnerable > 0 and int(self.tiempo_invulnerable * 10) % 2 == 0:
+            return
         # La imagen se alinea por los pies con la hitbox (midbottom = centro de la base)
         rect_imagen = self.imagen.get_rect(midbottom=self.rect.midbottom)
         superficie.blit(self.imagen, rect_imagen)

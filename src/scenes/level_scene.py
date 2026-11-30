@@ -22,7 +22,8 @@ class LevelScene(Scene):
         self.lienzo = pygame.Surface((self.mapa.ancho, self.mapa.alto))
         self.mostrar_paredes = False  # F1 para ver las colisiones
         inicio = self.mapa.buscar_objeto("jugador")
-        self.jugador = Player(inicio.x, inicio.y)
+        self.inicio_jugador = (inicio.x, inicio.y)  # para reaparecer ahi
+        self.jugador = Player(*self.inicio_jugador)
          
         self.enemigos = [crear_enemigo(objeto) for objeto in self.mapa.objetos_de_capa("enemigos")]
         self.game.estado.iniciar_nivel(total_enemigos=len(self.enemigos))
@@ -45,6 +46,24 @@ class LevelScene(Scene):
         
         for enemigo in self.enemigos:
             enemigo.update(delta_tiempo, self.jugador.rect.center, self.mapa.paredes)
+            
+        self._revisar_golpes_enemigos()
+            
+    def _revisar_golpes_enemigos(self):
+        for enemigo in self.enemigos:
+            if self.jugador.rect.colliderect(enemigo.rect):
+                if self.jugador.recibir_golpe(enemigo.dano):
+                    self._jugador_murio()
+                return  # maximo un golpe por frame
+
+    def _jugador_murio(self):
+        estado = self.game.estado
+        estado.perder_vida()
+        if estado.es_game_over:
+            from src.scenes.game_over_scene import GameOverScene
+            self.game.escenas.apilar(GameOverScene(self.game))  # el nivel queda congelado detras
+        else:
+            self.jugador.reaparecer(*self.inicio_jugador)            
             
     def draw(self, pantalla):
         # 1) Dibujar el mundo en el lienzo (pixeles reales del mapa)
@@ -73,4 +92,4 @@ class LevelScene(Scene):
 
         # 3) Texto encima, a resolucion completa (temporal)
         estado = self.game.estado
-        texto_centrado(pantalla, f"Nivel {self.numero_nivel}   Vidas: {estado.vidas}   Tiempo: {estado.tiempo_formateado()}   (P: pausa)", 26, config.BLANCO, 14)
+        texto_centrado(pantalla, f"Nivel {self.numero_nivel}   Vidas: {estado.vidas}   Salud: {self.jugador.vida.actual}   Tiempo: {estado.tiempo_formateado()}   (P: pausa)", 26, config.BLANCO, 14)

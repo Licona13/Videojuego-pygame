@@ -15,6 +15,7 @@ class Enemigo:
         self.patrulla = patrulla              # objeto que decide hacia donde moverse
         self.imagenes = self._cargar_imagenes()
         self.direccion = "abajo"
+        self.dano = config.DANO_ENEMIGO  # vida que le quita al jugador al tocarlo
 
     def _cargar_imagenes(self):
         """Toma la primera fila de la hoja: un frame por direccion."""
@@ -63,6 +64,7 @@ class Enemigo:
             self.direccion = "derecha" if dx > 0 else "izquierda"
         else:
             self.direccion = "abajo" if dy > 0 else "arriba"
+            self.dano = config.DANO_ENEMIGO  # vida que le quita al jugador al tocarlo
 
     def draw(self, superficie):
         imagen = self.imagenes[self.direccion]
