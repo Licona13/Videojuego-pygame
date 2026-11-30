@@ -42,3 +42,11 @@ VIDA_JUGADOR = 100
 DANO_ENEMIGO = 25              # vida que quita un enemigo al tocar al jugador
 TIEMPO_INVULNERABLE = 1.0       # segundos sin recibir daño despues de un golpe
 TIEMPO_INVULNERABLE_REAPARECER = 2.0 # al reaparecer, un poco mas de proteccion
+
+# --- Disparo ---
+VELOCIDAD_BALA = 220     # pixeles del mapa por segundo
+DURACION_BALA = 1.5      # segundos antes de desaparecer si no choca
+CADENCIA_DISPARO = 0.3   # segundos minimos entre un disparo y otro
+DANO_BALA = 1
+VIDA_ENEMIGO = 3         # balas necesarias para eliminar a un enemigo
+PUNTOS_ENEMIGO = 100
