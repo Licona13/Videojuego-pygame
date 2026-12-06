@@ -147,6 +147,7 @@ class LevelScene(Scene):
     def _revisar_golpes_enemigos(self):
         for enemigo in self.enemigos:
             if self.jugador.rect.colliderect(enemigo.rect):
+                enemigo.atacar()  # animacion de embestida
                 if self.jugador.recibir_golpe(enemigo.dano):
                     self._jugador_murio()
                 return  # maximo un golpe por frame
