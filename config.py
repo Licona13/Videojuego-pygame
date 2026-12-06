@@ -33,13 +33,20 @@ SPRITE_JUGADOR = "jugador.png"  # archivo dentro de assets/sprites
 TAM_FRAME_JUGADOR = 16          # ancho y alto de cada frame en la hoja
 
 # --- Enemigos ---
-VELOCIDAD_ENEMIGO = 40          # velocidad por defecto si en Tiled no se indica otra
-SPRITE_ENEMIGO = "enemigo.png"
+CARPETA_ENEMIGOS = SPRITES / "enemigos"
 TAM_FRAME_ENEMIGO = 16
+TIPO_ENEMIGO_POR_DEFECTO = "calavera"   # si en Tiled no se indica 'tipo'
+TIPOS_ENEMIGO = {
+    # tipo:      imagen,              vida (balas), velocidad, daño al jugador, puntos
+    "calavera": {"sprite": "calavera.png", "vida": 3, "velocidad": 40, "dano": 25, "puntos": 100},
+    "fuego":    {"sprite": "fuego.png",    "vida": 2, "velocidad": 60, "dano": 20, "puntos": 120},
+    "gorila":   {"sprite": "gorila.png",   "vida": 6, "velocidad": 28, "dano": 40, "puntos": 200},
+    "sapo":     {"sprite": "sapo.png",     "vida": 3, "velocidad": 45, "dano": 25, "puntos": 100},
+    "dino":     {"sprite": "dino.png",     "vida": 4, "velocidad": 52, "dano": 30, "puntos": 150},
+}
 
 # --- Vida y daño ---
 VIDA_JUGADOR = 100
-DANO_ENEMIGO = 25              # vida que quita un enemigo al tocar al jugador
 TIEMPO_INVULNERABLE = 1.0       # segundos sin recibir daño despues de un golpe
 TIEMPO_INVULNERABLE_REAPARECER = 2.0 # al reaparecer, un poco mas de proteccion
 
@@ -48,8 +55,7 @@ VELOCIDAD_BALA = 220     # pixeles del mapa por segundo
 DURACION_BALA = 1.5      # segundos antes de desaparecer si no choca
 CADENCIA_DISPARO = 0.3   # segundos minimos entre un disparo y otro
 DANO_BALA = 1
-VIDA_ENEMIGO = 3         # balas necesarias para eliminar a un enemigo
-PUNTOS_ENEMIGO = 100
+
 
 # --- Objetos recolectables ---
 CARPETA_OBJETOS = SPRITES / "objetos"

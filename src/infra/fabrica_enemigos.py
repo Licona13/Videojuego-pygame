@@ -8,8 +8,12 @@ from src.entities.enemigo import Enemigo
 
 def crear_enemigo(objeto):
     propiedades = objeto.properties  # atributos personalizados definidos en Tiled
+    tipo = propiedades.get("tipo", config.TIPO_ENEMIGO_POR_DEFECTO)
+    if tipo not in config.TIPOS_ENEMIGO:
+        raise ValueError(f"Tipo de enemigo desconocido en Tiled: '{tipo}'. Usa uno de {list(config.TIPOS_ENEMIGO)}")
     tipo_patrulla = propiedades.get("patrulla", "ab")
-    velocidad = propiedades.get("velocidad", config.VELOCIDAD_ENEMIGO)
+    # La velocidad de Tiled tiene prioridad; si no hay, se usa la del tipo de enemigo
+    velocidad = propiedades.get("velocidad", config.TIPOS_ENEMIGO[tipo]["velocidad"])
 
     if tipo_patrulla == "ab":
         patrulla = _crear_patrulla_ab(objeto, velocidad)
@@ -30,8 +34,7 @@ def crear_enemigo(objeto):
     else:
         raise ValueError(f"Tipo de patrulla desconocido en Tiled: '{tipo_patrulla}'")
 
-    return Enemigo(objeto.x, objeto.y, patrulla)
-
+    return Enemigo(objeto.x, objeto.y, patrulla, tipo)
 
 def _crear_patrulla_ab(objeto, velocidad):
     distancia = objeto.properties.get("distancia", 64)

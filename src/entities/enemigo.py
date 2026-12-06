@@ -8,26 +8,35 @@ from src.domain.vida import Vida
 COLUMNA_DIRECCION = {"abajo": 0, "arriba": 1, "izquierda": 2, "derecha": 3}
 
 
+_hojas_cargadas = {}  # tipo -> imagenes por direccion, para no cargar el PNG en cada enemigo
+
+
+def _imagenes_de(tipo):
+    """Recorta la primera fila de la hoja del tipo: un frame por direccion."""
+    if tipo not in _hojas_cargadas:
+        ruta = config.CARPETA_ENEMIGOS / config.TIPOS_ENEMIGO[tipo]["sprite"]
+        hoja = pygame.image.load(str(ruta)).convert_alpha()
+        tam = config.TAM_FRAME_ENEMIGO
+        _hojas_cargadas[tipo] = {
+            direccion: hoja.subsurface((columna * tam, 0, tam, tam))
+            for direccion, columna in COLUMNA_DIRECCION.items()
+        }
+    return _hojas_cargadas[tipo]
+
 class Enemigo:
-    def __init__(self, x, y, patrulla):
+    def __init__(self, x, y, patrulla, tipo):
+        datos = config.TIPOS_ENEMIGO[tipo]  # vida, daño, puntos e imagen de este tipo
+        self.tipo = tipo
         self.rect = pygame.Rect(0, 0, 12, 12)
         self.rect.center = (x, y)
         self.posicion = pygame.Vector2(x, y)  # centro exacto con decimales
         self.patrulla = patrulla              # objeto que decide hacia donde moverse
-        self.imagenes = self._cargar_imagenes()
+        self.imagenes = _imagenes_de(tipo)
         self.direccion = "abajo"
-        self.dano = config.DANO_ENEMIGO  # vida que le quita al jugador al tocarlo
-        self.vida = Vida(config.VIDA_ENEMIGO)
+        self.dano = datos["dano"]        # vida que le quita al jugador al tocarlo
+        self.puntos = datos["puntos"]    # puntos que da al eliminarlo
+        self.vida = Vida(datos["vida"])
         self.tiempo_golpeado = 0.0       # para el parpadeo al recibir un balazo
-
-    def _cargar_imagenes(self):
-        """Toma la primera fila de la hoja: un frame por direccion."""
-        hoja = pygame.image.load(str(config.SPRITES / config.SPRITE_ENEMIGO)).convert_alpha()
-        tam = config.TAM_FRAME_ENEMIGO
-        return {
-            direccion: hoja.subsurface((columna * tam, 0, tam, tam))
-            for direccion, columna in COLUMNA_DIRECCION.items()
-        }
 
     def update(self, delta_tiempo, posicion_jugador, paredes):
         if self.tiempo_golpeado > 0:
