@@ -1,9 +1,12 @@
-"""Jugador: se mueve con WASD y choca con las paredes del mapa."""
+"""Jugador: se mueve con WASD, salta, dispara y se anima segun lo que esta haciendo."""
+import math
+
 import pygame
 
 import config
 from src.domain.vida import Vida
 from src.entities.bala import Bala
+from src.infra.hoja_sprites import cargar_animaciones
 
 
 class Player:
@@ -13,17 +16,23 @@ class Player:
         self.rect.center = (x, y)
         # Posicion exacta con decimales; el Rect solo guarda enteros
         self.posicion = pygame.Vector2(self.rect.topleft)
-        self.imagen = self._cargar_imagen()
         self.vida = Vida(config.VIDA_JUGADOR)
-        self.tiempo_invulnerable = 0.0  # mientras sea mayor que 0, no recibe daño
-        self.tiempo_recarga = 0.0       # mientras sea mayor que 0, no puede disparar
-        self.tiempo_velocidad = 0.0     # segundos que le quedan al power-up de velocidad
-        
-    def _cargar_imagen(self):
-        """Carga la hoja del jugador y toma solo el primer frame (esquina superior izquierda)."""
-        hoja = pygame.image.load(str(config.SPRITES / config.SPRITE_JUGADOR)).convert_alpha()
-        tam = config.TAM_FRAME_JUGADOR
-        return hoja.subsurface((0, 0, tam, tam))
+
+        # Animaciones
+        self.animaciones = cargar_animaciones(
+            config.SPRITES / config.SPRITE_JUGADOR, config.TAM_FRAME_JUGADOR, config.ANIMACIONES_JUGADOR
+        )
+        self.direccion = "abajo"      # hacia donde mira
+        self.estado = "quieto"        # quieto, caminar, atacar o saltar
+        self.se_movio = False
+
+        # Temporizadores: mientras sean mayores que 0, el efecto esta activo
+        self.tiempo_invulnerable = 0.0
+        self.tiempo_recarga = 0.0
+        self.tiempo_velocidad = 0.0
+        self.tiempo_salto = 0.0
+        self.tiempo_ataque = 0.0
+        self.tiempo_dano = 0.0
 
     def leer_direccion(self):
         """Convierte WASD en un vector de direccion de largo 1."""
@@ -36,15 +45,18 @@ class Player:
             direccion = direccion.normalize()  # en diagonal no va mas rapido
         return direccion
 
+    @property
+    def en_el_aire(self):
+        return self.tiempo_salto > 0
+
     def update(self, delta_tiempo, paredes):
-        if self.tiempo_invulnerable > 0:
-            self.tiempo_invulnerable -= delta_tiempo
-        if self.tiempo_recarga > 0:
-            self.tiempo_recarga -= delta_tiempo  
-        if self.tiempo_velocidad > 0:
-            self.tiempo_velocidad -= delta_tiempo              
+        self._bajar_temporizadores(delta_tiempo)
 
         direccion = self.leer_direccion()
+        self.se_movio = direccion.length() > 0
+        if self.se_movio:
+            self.direccion = self._direccion_principal(direccion)
+
         velocidad = config.VELOCIDAD_JUGADOR
         if self.tiempo_velocidad > 0:
             velocidad *= config.MULTIPLICADOR_VELOCIDAD
@@ -58,6 +70,39 @@ class Player:
         self.posicion.y += desplazamiento.y
         self.rect.y = round(self.posicion.y)
         self._corregir_choques_y(paredes, desplazamiento.y)
+
+        self._actualizar_animacion(delta_tiempo)
+
+    def _bajar_temporizadores(self, delta_tiempo):
+        self.tiempo_invulnerable = max(0, self.tiempo_invulnerable - delta_tiempo)
+        self.tiempo_recarga = max(0, self.tiempo_recarga - delta_tiempo)
+        self.tiempo_velocidad = max(0, self.tiempo_velocidad - delta_tiempo)
+        self.tiempo_salto = max(0, self.tiempo_salto - delta_tiempo)
+        self.tiempo_ataque = max(0, self.tiempo_ataque - delta_tiempo)
+        self.tiempo_dano = max(0, self.tiempo_dano - delta_tiempo)
+
+    @staticmethod
+    def _direccion_principal(vector):
+        """Reduce un vector a una de las 4 direcciones de la hoja (el eje que mas pesa)."""
+        if abs(vector.x) > abs(vector.y):
+            return "derecha" if vector.x > 0 else "izquierda"
+        return "abajo" if vector.y > 0 else "arriba"
+
+    def _actualizar_animacion(self, delta_tiempo):
+        """Maquina de estados de la animacion: decide que animacion toca ahora."""
+        if self.en_el_aire:
+            nuevo_estado = "saltar"
+        elif self.tiempo_ataque > 0:
+            nuevo_estado = "atacar"
+        elif self.se_movio:
+            nuevo_estado = "caminar"
+        else:
+            nuevo_estado = "quieto"
+
+        if nuevo_estado != self.estado:
+            self.estado = nuevo_estado
+            self.animaciones[(self.estado, self.direccion)].reiniciar()  # empieza desde el frame 0
+        self.animaciones[(self.estado, self.direccion)].update(delta_tiempo)
 
     def _corregir_choques_x(self, paredes, avance_x):
         for pared in paredes:
@@ -76,7 +121,11 @@ class Player:
                 elif avance_y < 0:    # iba hacia arriba
                     self.rect.top = pared.bottom
                 self.posicion.y = self.rect.y
-                
+
+    def saltar(self):
+        if not self.en_el_aire:
+            self.tiempo_salto = config.DURACION_SALTO
+
     def disparar(self, objetivo):
         """Crea una bala hacia el objetivo (x, y). Regresa None si aun esta recargando."""
         if self.tiempo_recarga > 0:
@@ -85,17 +134,20 @@ class Player:
         if direccion.length() == 0:
             return None  # el mouse esta justo encima del jugador: no hay direccion
         self.tiempo_recarga = config.CADENCIA_DISPARO
-        return Bala(self.rect.center, direccion.normalize()) 
-     
+        self.tiempo_ataque = config.DURACION_ATAQUE
+        self.direccion = self._direccion_principal(direccion)  # voltea hacia donde dispara
+        return Bala(self.rect.center, direccion.normalize())
+
     def activar_velocidad(self):
-        self.tiempo_velocidad = config.DURACION_POWERUP              
+        self.tiempo_velocidad = config.DURACION_POWERUP
 
     def recibir_golpe(self, dano):
-        """Aplica el daño si no es invulnerable. Regresa True si el golpe lo mato."""
-        if self.tiempo_invulnerable > 0:
+        """Aplica el daño si no es invulnerable ni esta en el aire. Regresa True si lo mato."""
+        if self.tiempo_invulnerable > 0 or self.en_el_aire:
             return False
         self.vida.recibir_dano(dano)
         self.tiempo_invulnerable = config.TIEMPO_INVULNERABLE
+        self.tiempo_dano = config.DURACION_DANO
         return self.vida.esta_muerto
 
     def reaparecer(self, x, y):
@@ -104,11 +156,30 @@ class Player:
         self.posicion.update(self.rect.topleft)
         self.vida.llenar()
         self.tiempo_invulnerable = config.TIEMPO_INVULNERABLE_REAPARECER
+        self.tiempo_salto = 0
+        self.direccion = "abajo"
 
     def draw(self, superficie):
-        # Parpadeo: mientras es invulnerable, no se dibuja en algunos momentos
-        if self.tiempo_invulnerable > 0 and int(self.tiempo_invulnerable * 10) % 2 == 0:
+        imagen = self.animaciones[(self.estado, self.direccion)].imagen
+
+        # Daño: el frame actual pintado de rojo
+        if self.tiempo_dano > 0:
+            imagen = imagen.copy()
+            imagen.fill((255, 90, 90), special_flags=pygame.BLEND_RGB_MULT)
+        # Parpadeo: mientras es invulnerable (y ya no esta rojo), no se dibuja en algunos momentos
+        elif self.tiempo_invulnerable > 0 and int(self.tiempo_invulnerable * 10) % 2 == 0:
             return
-        # La imagen se alinea por los pies con la hitbox (midbottom = centro de la base)
-        rect_imagen = self.imagen.get_rect(midbottom=self.rect.midbottom)
-        superficie.blit(self.imagen, rect_imagen)
+
+        altura = 0
+        if self.en_el_aire:
+            # progreso va de 0 a 1 durante el salto; sin() hace una curva que sube y baja
+            progreso = 1 - self.tiempo_salto / config.DURACION_SALTO
+            altura = round(math.sin(progreso * math.pi) * config.ALTURA_SALTO)
+            # Sombra en el piso: se queda abajo mientras el sprite sube
+            sombra = pygame.Rect(0, 0, 10, 4)
+            sombra.center = self.rect.midbottom
+            pygame.draw.ellipse(superficie, (40, 40, 30), sombra)
+
+        # La imagen se alinea por los pies con la hitbox, y sube "altura" pixeles si salta
+        rect_imagen = imagen.get_rect(midbottom=(self.rect.centerx, self.rect.bottom - altura))
+        superficie.blit(imagen, rect_imagen)

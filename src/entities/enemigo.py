@@ -3,10 +3,7 @@ import pygame
 
 import config
 from src.domain.vida import Vida
-
-# Columna de la hoja que corresponde a cada direccion
-COLUMNA_DIRECCION = {"abajo": 0, "arriba": 1, "izquierda": 2, "derecha": 3}
-
+from src.infra.hoja_sprites import COLUMNA_DIRECCION
 
 _hojas_cargadas = {}  # tipo -> imagenes por direccion, para no cargar el PNG en cada enemigo
 
