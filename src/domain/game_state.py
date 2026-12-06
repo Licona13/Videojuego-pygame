@@ -1,9 +1,11 @@
 """Estado global de la partida (Python puro, sin pygame)."""
 
+from src.domain.inventario import Inventario
 
 class GameState:
     VIDAS_INICIALES = 3
     TOTAL_NIVELES = 5
+    MUNICION_INICIAL = 20
 
     def __init__(self):
         self.reiniciar()
@@ -16,7 +18,8 @@ class GameState:
         self.puntaje = 0
         self.tiempo_jugado = 0.0  # en segundos
         self.nivel_actual = 1
-
+        self.inventario = Inventario(self.MUNICION_INICIAL)  # se conserva entre niveles
+        
     # --- Tiempo ---
     def sumar_tiempo(self, delta_tiempo):
         self.tiempo_jugado += delta_tiempo

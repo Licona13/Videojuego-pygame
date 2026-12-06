@@ -50,3 +50,17 @@ CADENCIA_DISPARO = 0.3   # segundos minimos entre un disparo y otro
 DANO_BALA = 1
 VIDA_ENEMIGO = 3         # balas necesarias para eliminar a un enemigo
 PUNTOS_ENEMIGO = 100
+
+# --- Objetos recolectables ---
+CARPETA_OBJETOS = SPRITES / "objetos"
+SPRITES_OBJETOS = {            # tipo de objeto (Nombre en Tiled) -> imagen
+    "botiquin": "botiquin.png",
+    "municion": "municion.png",
+    "llave": "llave.png",
+    "velocidad": "velocidad.png",
+}
+MUNICION_POR_CAJA = 10
+CURACION_BOTIQUIN = 50
+DURACION_POWERUP = 8.0          # segundos que dura el power-up de velocidad
+MULTIPLICADOR_VELOCIDAD = 1.6
+PUNTOS_OBJETO = 10

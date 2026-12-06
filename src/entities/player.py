@@ -17,7 +17,8 @@ class Player:
         self.vida = Vida(config.VIDA_JUGADOR)
         self.tiempo_invulnerable = 0.0  # mientras sea mayor que 0, no recibe daño
         self.tiempo_recarga = 0.0       # mientras sea mayor que 0, no puede disparar
-
+        self.tiempo_velocidad = 0.0     # segundos que le quedan al power-up de velocidad
+        
     def _cargar_imagen(self):
         """Carga la hoja del jugador y toma solo el primer frame (esquina superior izquierda)."""
         hoja = pygame.image.load(str(config.SPRITES / config.SPRITE_JUGADOR)).convert_alpha()
@@ -39,10 +40,15 @@ class Player:
         if self.tiempo_invulnerable > 0:
             self.tiempo_invulnerable -= delta_tiempo
         if self.tiempo_recarga > 0:
-            self.tiempo_recarga -= delta_tiempo            
+            self.tiempo_recarga -= delta_tiempo  
+        if self.tiempo_velocidad > 0:
+            self.tiempo_velocidad -= delta_tiempo              
 
         direccion = self.leer_direccion()
-        desplazamiento = direccion * config.VELOCIDAD_JUGADOR * delta_tiempo
+        velocidad = config.VELOCIDAD_JUGADOR
+        if self.tiempo_velocidad > 0:
+            velocidad *= config.MULTIPLICADOR_VELOCIDAD
+        desplazamiento = direccion * velocidad * delta_tiempo
 
         # Se mueve y se corrige un eje a la vez: asi puede "deslizarse" junto a un muro
         self.posicion.x += desplazamiento.x
@@ -79,7 +85,10 @@ class Player:
         if direccion.length() == 0:
             return None  # el mouse esta justo encima del jugador: no hay direccion
         self.tiempo_recarga = config.CADENCIA_DISPARO
-        return Bala(self.rect.center, direccion.normalize())                
+        return Bala(self.rect.center, direccion.normalize()) 
+     
+    def activar_velocidad(self):
+        self.tiempo_velocidad = config.DURACION_POWERUP              
 
     def recibir_golpe(self, dano):
         """Aplica el daño si no es invulnerable. Regresa True si el golpe lo mato."""

@@ -1,4 +1,5 @@
-"""Salida del nivel: cerrada mientras queden enemigos, abierta cuando no queda ninguno."""
+"""Salida del nivel: se abre sin enemigos (y con llave, si el nivel la pide)."""
+
 import math
 
 import pygame
@@ -7,13 +8,15 @@ import config
 
 
 class Salida:
-    def __init__(self, rect):
+    def __init__(self, rect, requiere_llave=False):
         self.rect = rect
+        self.requiere_llave = requiere_llave
         self.abierta = False
         self.tiempo = 0.0  # para el efecto de brillo
 
-    def update(self, delta_tiempo, enemigos_restantes):
-        self.abierta = enemigos_restantes == 0
+    def update(self, delta_tiempo, enemigos_restantes, llaves):
+        tiene_llave = llaves > 0 or not self.requiere_llave
+        self.abierta = enemigos_restantes == 0 and tiene_llave
         self.tiempo += delta_tiempo
 
     def draw(self, superficie):
