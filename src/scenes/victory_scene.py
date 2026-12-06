@@ -20,3 +20,7 @@ class VictoryScene(Scene):
     def draw(self, pantalla):
         self.game.escenas.debajo.draw(pantalla)  # el ultimo nivel congelado detras
         dibujar_tablero(pantalla, "¡VICTORIA!", self.game.estado.resumen(), "R: jugar de nuevo    M: menu")
+    
+    def on_enter(self):
+        self.game.audio.efecto("victoria")
+        self.game.audio.musica("victoria", en_bucle=False)    

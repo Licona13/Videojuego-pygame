@@ -1,4 +1,5 @@
 """Escena de un nivel: carga el mapa de Tiled, el jugador, los enemigos y los objetos."""
+
 import math
 
 import pygame
@@ -13,7 +14,11 @@ from src.infra.map_loader import Mapa
 from src.ui.hud import dibujar_hud
 
 # Color del circulo de deteccion segun el estado del enemigo (solo con F1)
-COLOR_ESTADO = {"PATRULLA": (80, 200, 80), "PERSECUCION": (230, 50, 50), "REGRESO": (80, 140, 230)}
+COLOR_ESTADO = {
+    "PATRULLA": (80, 200, 80),
+    "PERSECUCION": (230, 50, 50),
+    "REGRESO": (80, 140, 230),
+}
 
 
 class LevelScene(Scene):
@@ -29,18 +34,31 @@ class LevelScene(Scene):
         self.inicio_jugador = (inicio.x, inicio.y)  # para reaparecer ahi
         self.jugador = Player(*self.inicio_jugador)
 
-        self.enemigos = [crear_enemigo(objeto) for objeto in self.mapa.objetos_de_capa("enemigos")]
+        self.enemigos = [
+            crear_enemigo(objeto) for objeto in self.mapa.objetos_de_capa("enemigos")
+        ]
         self.game.estado.iniciar_nivel(total_enemigos=len(self.enemigos))
         self.balas = []
         self.salida = self._crear_salida()
-        self.objetos = [self._crear_objeto(objeto) for objeto in self.mapa.objetos_de_capa("recolectables")]
+        self.objetos = [
+            self._crear_objeto(objeto)
+            for objeto in self.mapa.objetos_de_capa("recolectables")
+        ]
+
+    def on_enter(self):
+        # Al volver de la pausa no se reinicia, porque Audio ignora la misma pista
+        self.game.audio.musica(f"nivel_{self.numero_nivel}")
 
     def _crear_salida(self):
         objeto = self.mapa.buscar_objeto("salida")
         if objeto is None:
-            raise ValueError(f"El mapa nivel_{self.numero_nivel}.tmx no tiene el objeto 'salida'")
+            raise ValueError(
+                f"El mapa nivel_{self.numero_nivel}.tmx no tiene el objeto 'salida'"
+            )
         requiere_llave = objeto.properties.get("requiere_llave", False)
-        return Salida(pygame.Rect(objeto.x, objeto.y, objeto.width, objeto.height), requiere_llave)
+        return Salida(
+            pygame.Rect(objeto.x, objeto.y, objeto.width, objeto.height), requiere_llave
+        )
 
     def _crear_objeto(self, objeto_tiled):
         """El Nombre del objeto en Tiled es su tipo; 'cantidad' es opcional."""
@@ -54,22 +72,26 @@ class LevelScene(Scene):
             if evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
                     from src.scenes.menu_scene import MenuScene
+
                     self.game.escenas.cambiar(MenuScene(self.game))
                 elif evento.key == pygame.K_F1:
                     self.mostrar_paredes = not self.mostrar_paredes
                 elif evento.key == pygame.K_p:
                     from src.scenes.pause_scene import PauseScene
+
                     self.game.escenas.apilar(PauseScene(self.game))
                 elif evento.key == pygame.K_e:
                     self._usar_botiquin()
                 elif evento.key == pygame.K_SPACE:
-                    self.jugador.saltar()    
+                    if self.jugador.saltar():
+                        self.game.audio.efecto("salto")
 
     def _usar_botiquin(self):
         vida = self.jugador.vida
         # Solo si le falta vida, para no desperdiciar el botiquin
         if vida.actual < vida.maxima and self.game.estado.inventario.usar_botiquin():
             vida.curar(config.CURACION_BOTIQUIN)
+            self.game.audio.efecto("curar")
 
     def update(self, delta_tiempo):
         estado = self.game.estado
@@ -80,6 +102,7 @@ class LevelScene(Scene):
             if bala:  # puede ser None si aun esta recargando
                 estado.inventario.usar_municion()
                 self.balas.append(bala)
+                self.game.audio.efecto("disparo")
 
         for enemigo in self.enemigos:
             enemigo.update(delta_tiempo, self.jugador.rect.center, self.mapa.paredes)
@@ -94,10 +117,17 @@ class LevelScene(Scene):
 
         # Quitar de las listas lo que ya no existe
         self.balas = [bala for bala in self.balas if bala.viva]
-        self.enemigos = [enemigo for enemigo in self.enemigos if not enemigo.vida.esta_muerto]
+        self.enemigos = [
+            enemigo for enemigo in self.enemigos if not enemigo.vida.esta_muerto
+        ]
         self.objetos = [objeto for objeto in self.objetos if not objeto.recogido]
 
-        self.salida.update(delta_tiempo, estado.enemigos_restantes, estado.inventario.llaves)
+        estaba_abierta = self.salida.abierta
+        self.salida.update(
+            delta_tiempo, estado.enemigos_restantes, estado.inventario.llaves
+        )
+        if self.salida.abierta and not estaba_abierta:
+            self.game.audio.efecto("salida_abierta")
         if self.salida.abierta and self.jugador.rect.colliderect(self.salida.rect):
             self._nivel_completado()
 
@@ -107,6 +137,7 @@ class LevelScene(Scene):
             if not objeto.recogido and self.jugador.rect.colliderect(objeto.rect):
                 objeto.recogido = True
                 estado.sumar_puntos(config.PUNTOS_OBJETO)
+                self.game.audio.efecto("recoger")
                 if objeto.tipo == "velocidad":
                     self.jugador.activar_velocidad()  # el power-up se usa al instante
                 else:
@@ -118,9 +149,12 @@ class LevelScene(Scene):
             estado.inventario.usar_llave()  # la llave se queda en la puerta
         if estado.avanzar_nivel():
             # Hay otro nivel: se carga con las mismas vidas, puntaje, tiempo e inventario
-            self.game.escenas.cambiar(LevelScene(self.game, numero_nivel=estado.nivel_actual))
+            self.game.escenas.cambiar(
+                LevelScene(self.game, numero_nivel=estado.nivel_actual)
+            )
         else:
             from src.scenes.victory_scene import VictoryScene
+
             self.game.escenas.apilar(VictoryScene(self.game))  # era el ultimo nivel
 
     def _quiere_disparar(self):
@@ -134,21 +168,35 @@ class LevelScene(Scene):
         # El mapa escalado esta centrado: esta es su esquina superior izquierda en la ventana
         origen_x = (ventana.get_width() - self.mapa.ancho * config.ESCALA) / 2
         origen_y = (ventana.get_height() - self.mapa.alto * config.ESCALA) / 2
-        return ((mouse_x - origen_x) / config.ESCALA, (mouse_y - origen_y) / config.ESCALA)
+        return (
+            (mouse_x - origen_x) / config.ESCALA,
+            (mouse_y - origen_y) / config.ESCALA,
+        )
 
     def _revisar_balas(self):
         for bala in self.balas:
             for enemigo in self.enemigos:
-                if bala.viva and not enemigo.vida.esta_muerto and bala.rect.colliderect(enemigo.rect):
+                if (
+                    bala.viva
+                    and not enemigo.vida.esta_muerto
+                    and bala.rect.colliderect(enemigo.rect)
+                ):
                     bala.viva = False
                     if enemigo.recibir_golpe(config.DANO_BALA):
                         self.game.estado.enemigo_eliminado(puntos=enemigo.puntos)
-                        
+                        self.game.audio.efecto("enemigo_eliminado")
+                    else:
+                        self.game.audio.efecto("golpe_enemigo")
+
     def _revisar_golpes_enemigos(self):
         for enemigo in self.enemigos:
             if self.jugador.rect.colliderect(enemigo.rect):
                 enemigo.atacar()  # animacion de embestida
-                if self.jugador.recibir_golpe(enemigo.dano):
+                vida_antes = self.jugador.vida.actual
+                murio = self.jugador.recibir_golpe(enemigo.dano)
+                if self.jugador.vida.actual < vida_antes:  # el golpe si hizo daño
+                    self.game.audio.efecto("dano_jugador")
+                if murio:
                     self._jugador_murio()
                 return  # maximo un golpe por frame
 
@@ -157,7 +205,10 @@ class LevelScene(Scene):
         estado.perder_vida()
         if estado.es_game_over:
             from src.scenes.game_over_scene import GameOverScene
-            self.game.escenas.apilar(GameOverScene(self.game))  # el nivel queda congelado detras
+
+            self.game.escenas.apilar(
+                GameOverScene(self.game)
+            )  # el nivel queda congelado detras
         else:
             estado.inventario.perder_al_morir()
             self.jugador.reaparecer(*self.inicio_jugador)
@@ -165,7 +216,11 @@ class LevelScene(Scene):
     def _mensaje_hud(self):
         """Aviso en la segunda linea del HUD, segun lo que este pasando."""
         estado = self.game.estado
-        if self.salida.requiere_llave and estado.enemigos_restantes == 0 and estado.inventario.llaves == 0:
+        if (
+            self.salida.requiere_llave
+            and estado.enemigos_restantes == 0
+            and estado.inventario.llaves == 0
+        ):
             return "La salida necesita una llave"
         if self.jugador.tiempo_velocidad > 0:
             return f"Velocidad x{config.MULTIPLICADOR_VELOCIDAD}: {math.ceil(self.jugador.tiempo_velocidad)} s"
@@ -184,13 +239,31 @@ class LevelScene(Scene):
             for pared in self.mapa.paredes:
                 pygame.draw.rect(self.lienzo, config.ROJO, pared, 1)
             for enemigo in self.enemigos:
-                pygame.draw.lines(self.lienzo, config.AMARILLO, False, enemigo.patrulla.puntos_ruta())
-                if hasattr(enemigo.patrulla, "estado"):  # solo los de maquina de estados
+                pygame.draw.lines(
+                    self.lienzo, config.AMARILLO, False, enemigo.patrulla.puntos_ruta()
+                )
+                if hasattr(
+                    enemigo.patrulla, "estado"
+                ):  # solo los de maquina de estados
                     color = COLOR_ESTADO[enemigo.patrulla.estado]
-                    pygame.draw.circle(self.lienzo, color, enemigo.rect.center, enemigo.patrulla.radio_deteccion, 1)
-                    pygame.draw.circle(self.lienzo, config.GRIS, enemigo.rect.center, enemigo.patrulla.radio_perdida, 1)
+                    pygame.draw.circle(
+                        self.lienzo,
+                        color,
+                        enemigo.rect.center,
+                        enemigo.patrulla.radio_deteccion,
+                        1,
+                    )
+                    pygame.draw.circle(
+                        self.lienzo,
+                        config.GRIS,
+                        enemigo.rect.center,
+                        enemigo.patrulla.radio_perdida,
+                        1,
+                    )
                     if len(enemigo.patrulla.rastro) > 1:  # camino de migas de pan
-                        pygame.draw.lines(self.lienzo, color, False, enemigo.patrulla.rastro)
+                        pygame.draw.lines(
+                            self.lienzo, color, False, enemigo.patrulla.rastro
+                        )
 
         for enemigo in self.enemigos:
             enemigo.draw(self.lienzo)
@@ -201,7 +274,9 @@ class LevelScene(Scene):
         # 2) Agrandar el lienzo y centrarlo en la ventana
         lienzo_escalado = pygame.transform.scale_by(self.lienzo, config.ESCALA)
         pantalla.fill(config.NEGRO)
-        pantalla.blit(lienzo_escalado, lienzo_escalado.get_rect(center=pantalla.get_rect().center))
+        pantalla.blit(
+            lienzo_escalado, lienzo_escalado.get_rect(center=pantalla.get_rect().center)
+        )
 
         # 3) HUD encima, a resolucion completa
         dibujar_hud(pantalla, self.game.estado, self.jugador, self._mensaje_hud())

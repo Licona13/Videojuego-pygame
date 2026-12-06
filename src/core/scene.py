@@ -8,6 +8,9 @@ class Scene:
     def on_enter(self):
         """Se llama cuando la escena se vuelve la activa (ej. iniciar música)."""
 
+    def on_enter(self):
+        self.game.audio.musica("menu")
+        
     def handle_events(self, eventos):
         pass
 

@@ -20,3 +20,7 @@ class GameOverScene(Scene):
     def draw(self, pantalla):
         self.game.escenas.debajo.draw(pantalla)  # el nivel congelado detras
         dibujar_tablero(pantalla, "GAME OVER", self.game.estado.resumen(), "R: reintentar    M: menu")
+        
+    def on_enter(self):
+        self.game.audio.detener_musica()
+        self.game.audio.efecto("game_over")        
