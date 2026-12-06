@@ -140,8 +140,8 @@ class LevelScene(Scene):
                 if bala.viva and not enemigo.vida.esta_muerto and bala.rect.colliderect(enemigo.rect):
                     bala.viva = False
                     if enemigo.recibir_golpe(config.DANO_BALA):
-                        self.game.estado.enemigo_eliminado(puntos=config.PUNTOS_ENEMIGO)
-
+                        self.game.estado.enemigo_eliminado(puntos=enemigo.puntos)
+                        
     def _revisar_golpes_enemigos(self):
         for enemigo in self.enemigos:
             if self.jugador.rect.colliderect(enemigo.rect):
