@@ -39,7 +39,7 @@ ANIMACIONES_JUGADOR = {
     "saltar":  {"filas": [5],          "duracion_frame": 0.5},
 }
 DURACION_SALTO = 0.5      # segundos en el aire
-ALTURA_SALTO = 8          # pixeles que sube el sprite en el punto mas alto
+ALTURA_SALTO = 18          # pixeles que sube el sprite en el punto mas alto
 DURACION_ATAQUE = 0.15    # segundos que se ve la pose de ataque al disparar
 DURACION_DANO = 0.3       # segundos que se ve rojo al recibir un golpe
 
@@ -50,11 +50,23 @@ TIPO_ENEMIGO_POR_DEFECTO = "calavera"   # si en Tiled no se indica 'tipo'
 TIPOS_ENEMIGO = {
     # tipo:      imagen,              vida (balas), velocidad, daño al jugador, puntos
     "calavera": {"sprite": "calavera.png", "vida": 3, "velocidad": 40, "dano": 25, "puntos": 100},
-    "fuego":    {"sprite": "fuego.png",    "vida": 2, "velocidad": 60, "dano": 20, "puntos": 120},
-    "gorila":   {"sprite": "gorila.png",   "vida": 6, "velocidad": 28, "dano": 40, "puntos": 200},
+    "llama":    {"sprite": "llama.png",    "vida": 2, "velocidad": 60, "dano": 20, "puntos": 120},
+    "salvaje":  {"sprite": "salvaje.png",  "vida": 6, "velocidad": 28, "dano": 40, "puntos": 200},
     "sapo":     {"sprite": "sapo.png",     "vida": 3, "velocidad": 45, "dano": 25, "puntos": 100},
-    "dino":     {"sprite": "dino.png",     "vida": 4, "velocidad": 52, "dano": 30, "puntos": 150},
+    "monje":    {"sprite": "monje.png",    "vida": 4, "velocidad": 52, "dano": 30, "puntos": 150},
 }
+# Animaciones que comparten todos los enemigos (filas de su hoja)
+ANIMACIONES_ENEMIGO = {
+    "quieto":  {"filas": [0],          "duracion_frame": 1.0},
+    "caminar": {"filas": [0, 1, 2, 3], "duracion_frame": 0.15},
+}
+# Si la hoja de un enemigo tiene 6 filas o mas (formato de personaje), se usan tambien:
+FILAS_EXTRA_ENEMIGO = {"atacar": 4, "saltar": 5}
+DURACION_ATAQUE_ENEMIGO = 0.3   # segundos que dura la embestida al tocar al jugador
+DISTANCIA_EMBESTIDA = 4         # pixeles que se adelanta al atacar
+DURACION_SALTO_ENEMIGO = 0.4    # brinco de alerta al detectar al jugador
+ALTURA_SALTO_ENEMIGO = 6
+
 
 # --- Vida y daño ---
 VIDA_JUGADOR = 100

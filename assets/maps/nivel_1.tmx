@@ -126,7 +126,7 @@
     <property name="distancia" type="int" value="96"/>
     <property name="eje" value="x"/>
     <property name="patrulla" value="ab"/>
-    <property name="tipo" value="dino"/>
+    <property name="tipo" value="monje"/>
    </properties>
    <point/>
   </object>
@@ -151,7 +151,7 @@
     <property name="patrulla" value="estados"/>
     <property name="radio_deteccion" type="int" value="40"/>
     <property name="radio_perdida" type="float" value="65"/>
-    <property name="tipo" value="fuego"/>
+    <property name="tipo" value="llama"/>
     <property name="velocidad_persecucion" type="float" value="70"/>
    </properties>
    <point/>
@@ -162,7 +162,7 @@
     <property name="patrulla" value="estados"/>
     <property name="radio_deteccion" type="int" value="40"/>
     <property name="radio_perdida" type="float" value="65"/>
-    <property name="tipo" value="gorila"/>
+    <property name="tipo" value="salvaje"/>
     <property name="velocidad_persecucion" type="float" value="70"/>
    </properties>
    <polygon points="0,0 1,103 22.5,103.5 21.5,1.5"/>
