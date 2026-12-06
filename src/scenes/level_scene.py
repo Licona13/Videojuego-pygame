@@ -1,13 +1,16 @@
-"""Escena de un nivel: carga el mapa de Tiled, el jugador y los enemigos."""
+"""Escena de un nivel: carga el mapa de Tiled, el jugador, los enemigos y los objetos."""
+import math
+
 import pygame
 
 import config
 from src.core.scene import Scene
+from src.entities.objeto import Objeto
 from src.entities.player import Player
 from src.entities.salida import Salida
 from src.infra.fabrica_enemigos import crear_enemigo
 from src.infra.map_loader import Mapa
-from src.ui.text import texto_centrado
+from src.ui.hud import dibujar_hud
 
 # Color del circulo de deteccion segun el estado del enemigo (solo con F1)
 COLOR_ESTADO = {"PATRULLA": (80, 200, 80), "PERSECUCION": (230, 50, 50), "REGRESO": (80, 140, 230)}
@@ -30,12 +33,21 @@ class LevelScene(Scene):
         self.game.estado.iniciar_nivel(total_enemigos=len(self.enemigos))
         self.balas = []
         self.salida = self._crear_salida()
-        
+        self.objetos = [self._crear_objeto(objeto) for objeto in self.mapa.objetos_de_capa("recolectables")]
+
     def _crear_salida(self):
         objeto = self.mapa.buscar_objeto("salida")
         if objeto is None:
             raise ValueError(f"El mapa nivel_{self.numero_nivel}.tmx no tiene el objeto 'salida'")
-        return Salida(pygame.Rect(objeto.x, objeto.y, objeto.width, objeto.height))    
+        requiere_llave = objeto.properties.get("requiere_llave", False)
+        return Salida(pygame.Rect(objeto.x, objeto.y, objeto.width, objeto.height), requiere_llave)
+
+    def _crear_objeto(self, objeto_tiled):
+        """El Nombre del objeto en Tiled es su tipo; 'cantidad' es opcional."""
+        tipo = objeto_tiled.name
+        cantidad_por_defecto = config.MUNICION_POR_CAJA if tipo == "municion" else 1
+        cantidad = objeto_tiled.properties.get("cantidad", cantidad_por_defecto)
+        return Objeto(tipo, objeto_tiled.x, objeto_tiled.y, cantidad)
 
     def handle_events(self, eventos):
         for evento in eventos:
@@ -48,35 +60,62 @@ class LevelScene(Scene):
                 elif evento.key == pygame.K_p:
                     from src.scenes.pause_scene import PauseScene
                     self.game.escenas.apilar(PauseScene(self.game))
+                elif evento.key == pygame.K_e:
+                    self._usar_botiquin()
+
+    def _usar_botiquin(self):
+        vida = self.jugador.vida
+        # Solo si le falta vida, para no desperdiciar el botiquin
+        if vida.actual < vida.maxima and self.game.estado.inventario.usar_botiquin():
+            vida.curar(config.CURACION_BOTIQUIN)
 
     def update(self, delta_tiempo):
-        self.game.estado.sumar_tiempo(delta_tiempo)
+        estado = self.game.estado
+        estado.sumar_tiempo(delta_tiempo)
         self.jugador.update(delta_tiempo, self.mapa.paredes)
-        if self._quiere_disparar():
+        if self._quiere_disparar() and estado.inventario.municion > 0:
             bala = self.jugador.disparar(self._mouse_en_mapa())
-            if bala:
+            if bala:  # puede ser None si aun esta recargando
+                estado.inventario.usar_municion()
                 self.balas.append(bala)
 
         for enemigo in self.enemigos:
             enemigo.update(delta_tiempo, self.jugador.rect.center, self.mapa.paredes)
         for bala in self.balas:
             bala.update(delta_tiempo, self.mapa.paredes)
+        for objeto in self.objetos:
+            objeto.update(delta_tiempo)
 
         self._revisar_balas()
         self._revisar_golpes_enemigos()
+        self._revisar_objetos()
 
         # Quitar de las listas lo que ya no existe
         self.balas = [bala for bala in self.balas if bala.viva]
         self.enemigos = [enemigo for enemigo in self.enemigos if not enemigo.vida.esta_muerto]
-        
-        self.salida.update(delta_tiempo, self.game.estado.enemigos_restantes)
+        self.objetos = [objeto for objeto in self.objetos if not objeto.recogido]
+
+        self.salida.update(delta_tiempo, estado.enemigos_restantes, estado.inventario.llaves)
         if self.salida.abierta and self.jugador.rect.colliderect(self.salida.rect):
             self._nivel_completado()
 
+    def _revisar_objetos(self):
+        estado = self.game.estado
+        for objeto in self.objetos:
+            if not objeto.recogido and self.jugador.rect.colliderect(objeto.rect):
+                objeto.recogido = True
+                estado.sumar_puntos(config.PUNTOS_OBJETO)
+                if objeto.tipo == "velocidad":
+                    self.jugador.activar_velocidad()  # el power-up se usa al instante
+                else:
+                    estado.inventario.agregar(objeto.tipo, objeto.cantidad)
+
     def _nivel_completado(self):
         estado = self.game.estado
+        if self.salida.requiere_llave:
+            estado.inventario.usar_llave()  # la llave se queda en la puerta
         if estado.avanzar_nivel():
-            # Hay otro nivel: se carga con las mismas vidas, puntaje y tiempo
+            # Hay otro nivel: se carga con las mismas vidas, puntaje, tiempo e inventario
             self.game.escenas.cambiar(LevelScene(self.game, numero_nivel=estado.nivel_actual))
         else:
             from src.scenes.victory_scene import VictoryScene
@@ -117,13 +156,27 @@ class LevelScene(Scene):
             from src.scenes.game_over_scene import GameOverScene
             self.game.escenas.apilar(GameOverScene(self.game))  # el nivel queda congelado detras
         else:
+            estado.inventario.perder_al_morir()
             self.jugador.reaparecer(*self.inicio_jugador)
+
+    def _mensaje_hud(self):
+        """Aviso en la segunda linea del HUD, segun lo que este pasando."""
+        estado = self.game.estado
+        if self.salida.requiere_llave and estado.enemigos_restantes == 0 and estado.inventario.llaves == 0:
+            return "La salida necesita una llave"
+        if self.jugador.tiempo_velocidad > 0:
+            return f"Velocidad x{config.MULTIPLICADOR_VELOCIDAD}: {math.ceil(self.jugador.tiempo_velocidad)} s"
+        if estado.inventario.municion == 0:
+            return "Sin balas: busca municion"
+        return ""
 
     def draw(self, pantalla):
         # 1) Dibujar el mundo en el lienzo (pixeles reales del mapa)
         self.lienzo.fill(config.NEGRO)
         self.lienzo.blit(self.mapa.imagen, (0, 0))
         self.salida.draw(self.lienzo)
+        for objeto in self.objetos:
+            objeto.draw(self.lienzo)
         if self.mostrar_paredes:
             for pared in self.mapa.paredes:
                 pygame.draw.rect(self.lienzo, config.ROJO, pared, 1)
@@ -147,6 +200,5 @@ class LevelScene(Scene):
         pantalla.fill(config.NEGRO)
         pantalla.blit(lienzo_escalado, lienzo_escalado.get_rect(center=pantalla.get_rect().center))
 
-        # 3) Texto encima, a resolucion completa (temporal)
-        estado = self.game.estado
-        texto_centrado(pantalla, f"Nivel {self.numero_nivel}   Vidas: {estado.vidas}   Salud: {self.jugador.vida.actual}   Puntaje: {estado.puntaje}   Tiempo: {estado.tiempo_formateado()}   (P: pausa)", 26, config.BLANCO, 14)
+        # 3) HUD encima, a resolucion completa
+        dibujar_hud(pantalla, self.game.estado, self.jugador, self._mensaje_hud())
