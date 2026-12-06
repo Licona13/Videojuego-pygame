@@ -31,6 +31,17 @@ ESCALA = 2     # cuanto se agranda el mapa al dibujarlo (16 px -> 32 px en panta
 VELOCIDAD_JUGADOR = 90  # pixeles del mapa por segundo
 SPRITE_JUGADOR = "jugador.png"  # archivo dentro de assets/sprites
 TAM_FRAME_JUGADOR = 16          # ancho y alto de cada frame en la hoja
+# Filas de la hoja que forman cada animacion (las columnas son las 4 direcciones)
+ANIMACIONES_JUGADOR = {
+    "quieto":  {"filas": [0],          "duracion_frame": 1.0},
+    "caminar": {"filas": [0, 1, 2, 3], "duracion_frame": 0.12},
+    "atacar":  {"filas": [4],          "duracion_frame": 0.15},
+    "saltar":  {"filas": [5],          "duracion_frame": 0.5},
+}
+DURACION_SALTO = 0.5      # segundos en el aire
+ALTURA_SALTO = 8          # pixeles que sube el sprite en el punto mas alto
+DURACION_ATAQUE = 0.15    # segundos que se ve la pose de ataque al disparar
+DURACION_DANO = 0.3       # segundos que se ve rojo al recibir un golpe
 
 # --- Enemigos ---
 CARPETA_ENEMIGOS = SPRITES / "enemigos"

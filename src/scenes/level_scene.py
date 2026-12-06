@@ -62,6 +62,8 @@ class LevelScene(Scene):
                     self.game.escenas.apilar(PauseScene(self.game))
                 elif evento.key == pygame.K_e:
                     self._usar_botiquin()
+                elif evento.key == pygame.K_SPACE:
+                    self.jugador.saltar()    
 
     def _usar_botiquin(self):
         vida = self.jugador.vida
@@ -122,8 +124,8 @@ class LevelScene(Scene):
             self.game.escenas.apilar(VictoryScene(self.game))  # era el ultimo nivel
 
     def _quiere_disparar(self):
-        """Clic izquierdo o ESPACIO (se puede mantener presionado)."""
-        return pygame.mouse.get_pressed()[0] or pygame.key.get_pressed()[pygame.K_SPACE]
+        """Clic izquierdo (se puede mantener presionado). ESPACIO ahora es para saltar."""
+        return pygame.mouse.get_pressed()[0]
 
     def _mouse_en_mapa(self):
         """Convierte la posicion del mouse en la ventana a coordenadas del mapa."""
