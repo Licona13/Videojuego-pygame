@@ -123,8 +123,11 @@ class Player:
                 self.posicion.y = self.rect.y
 
     def saltar(self):
-        if not self.en_el_aire:
-            self.tiempo_salto = config.DURACION_SALTO
+        """Empieza un salto. Regresa True si salto (False si ya estaba en el aire)."""
+        if self.en_el_aire:
+            return False
+        self.tiempo_salto = config.DURACION_SALTO
+        return True
 
     def disparar(self, objetivo):
         """Crea una bala hacia el objetivo (x, y). Regresa None si aun esta recargando."""

@@ -4,6 +4,7 @@ import pygame
 import config
 from src.core.scene_manager import SceneManager
 from src.domain.game_state import GameState
+from src.infra.audio import Audio
 
 class Game:
     def __init__(self):
@@ -14,7 +15,8 @@ class Game:
         self.corriendo = True
         self.escenas = SceneManager()
         self.estado = GameState()  # única instancia, compartida por todas las escenas
-
+        self.audio = Audio()       # musica y efectos, compartidos igual que el estado
+        
         # Import aquí para evitar import circular (las escenas importan Game)
         from src.scenes.menu_scene import MenuScene
         self.escenas.cambiar(MenuScene(self))
