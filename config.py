@@ -149,3 +149,19 @@ EFECTOS = {  # accion -> archivo en assets/sounds
     "victoria": "Success4.wav",
     "game_over": "GameOver2.wav",
 }
+
+# --- Menu ---
+NOMBRES_NIVELES = [  # en orden: nivel 1, nivel 2...
+    "Aldea abandonada",
+    "Campamento en el bosque",
+    "Pueblo tomado",
+    "Desierto",
+    "Fortaleza",
+]
+COLORES_NIVELES = [  # un color por nivel, que combine con su zona
+    (110, 190, 90),  # aldea: verde pasto
+    (60, 150, 100),  # bosque: verde oscuro
+    (230, 140, 60),  # pueblo: naranja de tejas
+    (225, 190, 90),  # desierto: arena
+    (150, 110, 200),  # fortaleza: morado piedra
+]
