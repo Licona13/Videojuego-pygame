@@ -1,4 +1,5 @@
 """Jugador: se mueve con WASD, salta, dispara y se anima segun lo que esta haciendo."""
+
 import math
 
 import pygame
@@ -20,10 +21,12 @@ class Player:
 
         # Animaciones
         self.animaciones = cargar_animaciones(
-            config.SPRITES / config.SPRITE_JUGADOR, config.TAM_FRAME_JUGADOR, config.ANIMACIONES_JUGADOR
+            config.SPRITES / config.SPRITE_JUGADOR,
+            config.TAM_FRAME_JUGADOR,
+            config.ANIMACIONES_JUGADOR,
         )
-        self.direccion = "abajo"      # hacia donde mira
-        self.estado = "quieto"        # quieto, caminar, atacar o saltar
+        self.direccion = "abajo"  # hacia donde mira
+        self.estado = "quieto"  # quieto, caminar, atacar o saltar
         self.se_movio = False
 
         # Temporizadores: mientras sean mayores que 0, el efecto esta activo
@@ -33,14 +36,17 @@ class Player:
         self.tiempo_salto = 0.0
         self.tiempo_ataque = 0.0
         self.tiempo_dano = 0.0
+        self.tiempo_recarga_golpe = 0.0
+        self.tiempo_corte = 0.0  # mientras sea mayor que 0 se dibuja el arco del corte
 
     def leer_direccion(self):
-        """Convierte WASD en un vector de direccion de largo 1."""
+        """Convierte WASD o las flechas en un vector de direccion de largo 1."""
         teclas = pygame.key.get_pressed()
-        direccion = pygame.Vector2(
-            teclas[pygame.K_d] - teclas[pygame.K_a],
-            teclas[pygame.K_s] - teclas[pygame.K_w],
-        )
+        derecha = teclas[pygame.K_d] or teclas[pygame.K_RIGHT]
+        izquierda = teclas[pygame.K_a] or teclas[pygame.K_LEFT]
+        abajo = teclas[pygame.K_s] or teclas[pygame.K_DOWN]
+        arriba = teclas[pygame.K_w] or teclas[pygame.K_UP]
+        direccion = pygame.Vector2(derecha - izquierda, abajo - arriba)
         if direccion.length() > 0:
             direccion = direccion.normalize()  # en diagonal no va mas rapido
         return direccion
@@ -80,6 +86,8 @@ class Player:
         self.tiempo_salto = max(0, self.tiempo_salto - delta_tiempo)
         self.tiempo_ataque = max(0, self.tiempo_ataque - delta_tiempo)
         self.tiempo_dano = max(0, self.tiempo_dano - delta_tiempo)
+        self.tiempo_recarga_golpe = max(0, self.tiempo_recarga_golpe - delta_tiempo)
+        self.tiempo_corte = max(0, self.tiempo_corte - delta_tiempo)
 
     @staticmethod
     def _direccion_principal(vector):
@@ -101,24 +109,28 @@ class Player:
 
         if nuevo_estado != self.estado:
             self.estado = nuevo_estado
-            self.animaciones[(self.estado, self.direccion)].reiniciar()  # empieza desde el frame 0
+            self.animaciones[
+                (self.estado, self.direccion)
+            ].reiniciar()  # empieza desde el frame 0
         self.animaciones[(self.estado, self.direccion)].update(delta_tiempo)
 
     def _corregir_choques_x(self, paredes, avance_x):
         for pared in paredes:
             if self.rect.colliderect(pared):
-                if avance_x > 0:      # iba a la derecha: se pega al lado izquierdo de la pared
+                if (
+                    avance_x > 0
+                ):  # iba a la derecha: se pega al lado izquierdo de la pared
                     self.rect.right = pared.left
-                elif avance_x < 0:    # iba a la izquierda
+                elif avance_x < 0:  # iba a la izquierda
                     self.rect.left = pared.right
                 self.posicion.x = self.rect.x
 
     def _corregir_choques_y(self, paredes, avance_y):
         for pared in paredes:
             if self.rect.colliderect(pared):
-                if avance_y > 0:      # iba hacia abajo
+                if avance_y > 0:  # iba hacia abajo
                     self.rect.bottom = pared.top
-                elif avance_y < 0:    # iba hacia arriba
+                elif avance_y < 0:  # iba hacia arriba
                     self.rect.top = pared.bottom
                 self.posicion.y = self.rect.y
 
@@ -138,8 +150,37 @@ class Player:
             return None  # el mouse esta justo encima del jugador: no hay direccion
         self.tiempo_recarga = config.CADENCIA_DISPARO
         self.tiempo_ataque = config.DURACION_ATAQUE
-        self.direccion = self._direccion_principal(direccion)  # voltea hacia donde dispara
+        self.direccion = self._direccion_principal(
+            direccion
+        )  # voltea hacia donde dispara
         return Bala(self.rect.center, direccion.normalize())
+
+    def golpear(self):
+        """Golpe cuerpo a cuerpo. Regresa el rectangulo que alcanza el golpe, o None si recarga."""
+        if self.tiempo_recarga_golpe > 0:
+            return None
+        self.tiempo_recarga_golpe = config.CADENCIA_GOLPE
+        self.tiempo_ataque = (
+            config.DURACION_ATAQUE
+        )  # usa la misma pose de ataque que el disparo
+        self.tiempo_corte = config.DURACION_CORTE
+        return self.zona_golpe()
+
+    def zona_golpe(self):
+        """Rectangulo pegado al jugador, del lado hacia donde mira."""
+        alcance = config.ALCANCE_GOLPE
+        zona = pygame.Rect(0, 0, alcance, alcance)
+        if self.direccion == "derecha":
+            zona.midleft = self.rect.midright
+        elif self.direccion == "izquierda":
+            zona.midright = self.rect.midleft
+        elif self.direccion == "arriba":
+            zona.midbottom = self.rect.midtop
+        else:  # abajo
+            zona.midtop = self.rect.midbottom
+        return zona.union(
+            self.rect
+        )  # incluye al jugador: pega aunque el enemigo este encima
 
     def activar_velocidad(self):
         self.tiempo_velocidad = config.DURACION_POWERUP
@@ -170,7 +211,9 @@ class Player:
             imagen = imagen.copy()
             imagen.fill((255, 90, 90), special_flags=pygame.BLEND_RGB_MULT)
         # Parpadeo: mientras es invulnerable (y ya no esta rojo), no se dibuja en algunos momentos
-        elif self.tiempo_invulnerable > 0 and int(self.tiempo_invulnerable * 10) % 2 == 0:
+        elif (
+            self.tiempo_invulnerable > 0 and int(self.tiempo_invulnerable * 10) % 2 == 0
+        ):
             return
 
         altura = 0
@@ -184,5 +227,24 @@ class Player:
             pygame.draw.ellipse(superficie, (40, 40, 30), sombra)
 
         # La imagen se alinea por los pies con la hitbox, y sube "altura" pixeles si salta
-        rect_imagen = imagen.get_rect(midbottom=(self.rect.centerx, self.rect.bottom - altura))
+        rect_imagen = imagen.get_rect(
+            midbottom=(self.rect.centerx, self.rect.bottom - altura)
+        )
         superficie.blit(imagen, rect_imagen)
+
+        if self.tiempo_corte > 0:
+            self._dibujar_corte(superficie)
+
+    def _dibujar_corte(self, superficie):
+        """Arco blanco frente al jugador mientras dura el golpe."""
+        # Angulos en radianes: 0 = derecha y crecen en sentido contrario al reloj
+        rangos = {
+            "derecha": (-1.0, 1.0),
+            "arriba": (0.6, 2.5),
+            "izquierda": (2.1, 4.2),
+            "abajo": (3.7, 5.7),
+        }
+        inicio, fin = rangos[self.direccion]
+        caja = pygame.Rect(0, 0, 30, 30)
+        caja.center = self.rect.center
+        pygame.draw.arc(superficie, config.BLANCO, caja, inicio, fin, 2)

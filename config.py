@@ -110,6 +110,12 @@ DURACION_BALA = 1.5  # segundos antes de desaparecer si no choca
 CADENCIA_DISPARO = 0.3  # segundos minimos entre un disparo y otro
 DANO_BALA = 1
 
+# --- Ataque cuerpo a cuerpo ---
+DANO_GOLPE = 3  # mas fuerte que una bala, pero hay que estar cerca
+ALCANCE_GOLPE = 14  # pixeles que alcanza el golpe frente al jugador
+CADENCIA_GOLPE = 0.4  # segundos minimos entre un golpe y otro
+DURACION_CORTE = 0.15  # segundos que se ve el arco del corte
+
 
 # --- Objetos recolectables ---
 CARPETA_OBJETOS = SPRITES / "objetos"
@@ -119,7 +125,7 @@ SPRITES_OBJETOS = {  # tipo de objeto (Nombre en Tiled) -> imagen
     "llave": "llave.png",
     "velocidad": "velocidad.png",
 }
-MUNICION_POR_CAJA = 10
+MUNICION_POR_CAJA = 15
 CURACION_BOTIQUIN = 50
 DURACION_POWERUP = 8.0  # segundos que dura el power-up de velocidad
 MULTIPLICADOR_VELOCIDAD = 1.6
@@ -142,6 +148,7 @@ EFECTOS = {  # accion -> archivo en assets/sounds
     "golpe_enemigo": "Hit7.wav",
     "enemigo_eliminado": "Impact3.wav",
     "dano_jugador": "Slash2.wav",
+    "ataque_cuerpo": "Slash2.wav",
     "salto": "Jump3.wav",
     "recoger": "Accept.wav",
     "curar": "Heal2.wav",
@@ -154,7 +161,7 @@ EFECTOS = {  # accion -> archivo en assets/sounds
 NOMBRES_NIVELES = [  # en orden: nivel 1, nivel 2...
     "Aldea abandonada",
     "Campamento en el bosque",
-    "Pueblo tomado",
+    "Pueblo",
     "Desierto",
     "Fortaleza",
 ]
