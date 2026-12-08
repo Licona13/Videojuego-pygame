@@ -85,6 +85,23 @@ class LevelScene(Scene):
                 elif evento.key == pygame.K_SPACE:
                     if self.jugador.saltar():
                         self.game.audio.efecto("salto")
+                elif evento.key == pygame.K_f:
+                    self._golpear()
+
+            elif (
+                evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 3
+            ):  # clic derecho
+                self._golpear()
+
+    def _golpear(self):
+        """Ataque cuerpo a cuerpo: daña a todos los enemigos que esten dentro de la zona."""
+        zona = self.jugador.golpear()
+        if zona is None:
+            return  # aun no puede volver a golpear
+        self.game.audio.efecto("ataque_cuerpo")
+        for enemigo in self.enemigos:
+            if not enemigo.vida.esta_muerto and zona.colliderect(enemigo.rect):
+                self._danar_enemigo(enemigo, config.DANO_GOLPE)
 
     def _usar_botiquin(self):
         vida = self.jugador.vida
@@ -182,11 +199,15 @@ class LevelScene(Scene):
                     and bala.rect.colliderect(enemigo.rect)
                 ):
                     bala.viva = False
-                    if enemigo.recibir_golpe(config.DANO_BALA):
-                        self.game.estado.enemigo_eliminado(puntos=enemigo.puntos)
-                        self.game.audio.efecto("enemigo_eliminado")
-                    else:
-                        self.game.audio.efecto("golpe_enemigo")
+                    self._danar_enemigo(enemigo, config.DANO_BALA)
+
+    def _danar_enemigo(self, enemigo, dano):
+        """Lo usan las balas y el golpe: quita vida, suma puntos si lo elimina y suena."""
+        if enemigo.recibir_golpe(dano):
+            self.game.estado.enemigo_eliminado(puntos=enemigo.puntos)
+            self.game.audio.efecto("enemigo_eliminado")
+        else:
+            self.game.audio.efecto("golpe_enemigo")
 
     def _revisar_golpes_enemigos(self):
         for enemigo in self.enemigos:
